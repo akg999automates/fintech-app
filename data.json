@@ -1,0 +1,33 @@
+{
+  "balance": 45000.5,
+  "transactions": [
+    {
+      "id": 1786767549724,
+      "title": "asset",
+      "amount": 20000,
+      "type": "credit",
+      "date": "Just now"
+    },
+    {
+      "id": 1,
+      "title": "car service",
+      "amount": 10000,
+      "type": "credit",
+      "date": "Just now"
+    },
+    {
+      "id": 2,
+      "title": "Freelance Fee",
+      "amount": 3000,
+      "type": "credit",
+      "date": "Just now"
+    },
+    {
+      "id": 3,
+      "title": "Dinner",
+      "amount": 500,
+      "type": "debit",
+      "date": "Just now"
+    }
+  ]
+}

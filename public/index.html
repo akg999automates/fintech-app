@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTech Analytics Dashboard</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .card { background: #1e293b; border-radius: 16px; padding: 24px; width: 420px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .balance-box { background: linear-gradient(135deg, #2563eb, #1d4ed8); border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 20px; }
+        .balance { font-size: 32px; font-weight: bold; margin-top: 5px; }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-card { background: #0f172a; padding: 12px; border-radius: 10px; text-align: center; }
+        .stat-card.income { border-left: 4px solid #4ade80; }
+        .stat-card.expense { border-left: 4px solid #f87171; }
+        .stat-val { font-size: 18px; font-weight: bold; margin-top: 4px; }
+
+        .form-group { display: flex; gap: 8px; margin-bottom: 20px; }
+        input, select, button { padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; outline: none; }
+        input { flex: 1; }
+        .btn-add { background: #22c55e; border: none; font-weight: bold; cursor: pointer; color: #000; }
+        .btn-add:hover { background: #16a34a; }
+
+        .tx-list { list-style: none; padding: 0; margin: 0; max-height: 200px; overflow-y: auto; }
+        .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #334155; }
+        .tx-info { display: flex; align-items: center; gap: 10px; }
+        .credit { color: #4ade80; font-weight: bold; }
+        .debit { color: #f87171; font-weight: bold; }
+        
+        .delete-btn { background: transparent; border: none; color: #64748b; cursor: pointer; font-size: 14px; padding: 4px; }
+        .delete-btn:hover { color: #f87171; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>FinTech Wallet 💳</h2>
+        
+        <div class="balance-box">
+            <span>Total Balance</span>
+            <div class="balance" id="balance">₹0.00</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card income">
+                <small style="color:#94a3b8">Total Income</small>
+                <div class="stat-val credit" id="total-income">₹0</div>
+            </div>
+            <div class="stat-card expense">
+                <small style="color:#94a3b8">Total Expense</small>
+                <div class="stat-val debit" id="total-expense">₹0</div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <input type="text" id="title" placeholder="Description (e.g. Salary)">
+            <input type="number" id="amount" placeholder="Amount" style="width: 80px;">
+            <select id="type">
+                <option value="credit">+</option>
+                <option value="debit">-</option>
+            </select>
+            <button class="btn-add" onclick="addTx()">Add</button>
+        </div>
+
+        <h3>Recent Transactions</h3>
+        <ul class="tx-list" id="tx-list"></ul>
+    </div>
+
+    <script>
+        async function loadAccount() {
+            const res = await fetch('/api/account');
+            const data = await res.json();
+            
+            document.getElementById('balance').innerText = `₹${data.balance.toLocaleString('en-IN')}`;
+            
+            let income = 0;
+            let expense = 0;
+
+            data.transactions.forEach(t => {
+                if(t.type === 'credit') income += t.amount;
+                else expense += t.amount;
+            });
+
+            document.getElementById('total-income').innerText = `+₹${income.toLocaleString('en-IN')}`;
+            document.getElementById('total-expense').innerText = `-₹${expense.toLocaleString('en-IN')}`;
+
+            const list = document.getElementById('tx-list');
+            list.innerHTML = data.transactions.map(t => `
+                <li class="tx-item">
+                    <div>
+                        <div><strong>${t.title}</strong></div>
+                        <small style="color:#94a3b8">${t.date}</small>
+                    </div>
+                    <div class="tx-info">
+                        <span class="${t.type}">${t.type === 'credit' ? '+' : '-'}₹${t.amount}</span>
+                        <button class="delete-btn" onclick="deleteTx('${t.id}')">🗑️</button>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        async function addTx() {
+            const title = document.getElementById('title').value;
+            const amount = document.getElementById('amount').value;
+            const type = document.getElementById('type').value;
+
+            if(!title || !amount) return alert('Fill all fields');
+
+            await fetch('/api/transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, amount, type })
+            });
+
+            document.getElementById('title').value = '';
+            document.getElementById('amount').value = '';
+            
+            loadAccount();
+        }
+
+        async function deleteTx(id) {
+            await fetch(`/api/transaction/${id}`, { method: 'DELETE' });
+            loadAccount();
+        }
+
+        loadAccount();
+    </script>
+</body>
+</html>
